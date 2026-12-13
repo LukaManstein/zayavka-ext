@@ -62,7 +62,9 @@
 
   function copy(r) {
     var plain = r.head + (r.desc ? '\n\n' + r.desc : '');
-    var html = esc(r.head).replace(/\n/g, '<br>') + (r.desc ? '<blockquote>' + esc(r.desc) + '</blockquote>' : '');
+    // каждая строка шапки — отдельный абзац, иначе Telegram затягивает шапку в цитату
+    var html = '<html><body>' + r.head.split('\n').map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') +
+      (r.desc ? '<p></p><blockquote><p>' + esc(r.desc) + '</p></blockquote>' : '') + '</body></html>';
     var done = function () { lastCopied = r.num; toast('Заявка ' + r.num + ' скопирована ✓', '#2e9d4a'); };
     var later = function () {
       // браузер не дал скопировать без клика — скопируем при первом клике/нажатии клавиши
