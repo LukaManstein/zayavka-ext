@@ -3,6 +3,16 @@
   var LABELS = ['Выберите ваше местоположение', 'Укажите ваш контактный номер', 'Дополнительный контакт',
     'Что случилось', 'Работа остановлена', 'Ваше устройство', 'Описание запроса', 'Прикрепить файлы'];
   var lastCopied = '';
+  // после обновления расширения в открытой вкладке остаётся старая копия скрипта:
+  // новая копия ставит свой номер, старая это видит и выключается
+  var GEN = String(Date.now()) + Math.random();
+  document.documentElement.dataset.ztGen = GEN;
+  function alive() {
+    try { if (chrome.runtime && chrome.runtime.id && document.documentElement.dataset.ztGen === GEN) return true; } catch (e) {}
+    clearInterval(timer);
+    return false;
+  }
+  var timer;
 
   function parse(pageText) {
     var lines = pageText.split(/\r?\n/).map(function (s) { return s.replace(/\s+$/, ''); });
@@ -87,7 +97,7 @@
   }
 
   function check() {
-    if (document.hidden || !document.body) return;
+    if (!alive() || document.hidden || !document.body) return;
     var txt = document.body.textContent;
     if (txt.indexOf('Запрос на обслуживание') < 0 || txt.indexOf('Описание запроса') < 0) return;
     var r = parse(document.body.innerText);
@@ -120,8 +130,8 @@
   var FIELDS = ['of_req', 'of_mk', 'of_p1', 'of_p2'];
   function orderMenu() {
     var req = document.getElementById('of_req');
-    if (!req || req.dataset.ztDone) return;
-    req.dataset.ztDone = '1';
+    if (!alive() || !req || req.dataset.ztDone === GEN) return;
+    req.dataset.ztDone = GEN;
     var dlg = req.closest('dialog') || req.parentElement, h2 = dlg && dlg.querySelector('h2');
     if (h2 && h2.textContent.indexOf('Новый заказ') < 0) return;   // правку заказа не трогаем
 
@@ -179,11 +189,12 @@
     });
   }
   if (/(^|\.)leave\.uz$/.test(location.hostname)) {
-    setInterval(orderMenu, 500);
+    timer = setInterval(orderMenu, 500);
+    orderMenu();
     return;
   }
 
   // страница заявки может подгружаться не сразу и меняться без перезагрузки — проверяем регулярно
-  setInterval(check, 1500);
+  timer = setInterval(check, 1500);
   check();
 })();

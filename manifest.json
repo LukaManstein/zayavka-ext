@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Заявка → буфер обмена",
-  "version": "1.5",
+  "version": "1.6",
   "description": "При открытии заявки автоматически копирует номер, магазин, телефоны и описание для Telegram.",
   "permissions": [
     "clipboardWrite",
     "storage",
-    "alarms"
+    "alarms",
+    "scripting",
+    "tabs"
   ],
   "content_scripts": [
     {
@@ -22,5 +24,8 @@
   ],
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "host_permissions": [
+    "<all_urls>"
+  ]
 }

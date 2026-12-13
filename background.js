@@ -12,3 +12,12 @@ chrome.alarms.create('zt-check', { periodInMinutes: 5 });
 chrome.alarms.onAlarm.addListener(checkFiles);
 chrome.runtime.onStartup.addListener(checkFiles);
 checkFiles();
+
+// после установки или обновления подключаем скрипт к уже открытым вкладкам, чтобы не нажимать F5
+chrome.runtime.onInstalled.addListener(function () {
+  chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] }, function (tabs) {
+    tabs.forEach(function (t) {
+      chrome.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, files: ['content.js'] }).catch(function () {});
+    });
+  });
+});
