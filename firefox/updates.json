@@ -1,7 +1,12 @@
 {
   "addons": {
     "zayavka-ext@lukamanstein": {
-      "updates": []
+      "updates": [
+        {
+          "version": "1.8",
+          "update_link": "https://github.com/LukaManstein/zayavka-ext/releases/download/firefox-v1.8/zayavka-ext-1.8.xpi"
+        }
+      ]
     }
   }
 }
