@@ -1,3 +1,5 @@
 *.jpg
 *.png
 update.log
+dist/
+signed/

@@ -153,7 +153,7 @@
       html += '<div id="zt-list" style="max-height:190px;overflow:auto">';
       hist.forEach(function (z, i) {
         html += '<div data-i="' + i + '" class="zt-it" style="display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;' +
-          'background:#1c2538;margin-top:4px"><b style="color:#7fb0ff">' + z.num + '</b><span style="flex:1">' + esc(z.market || '—') +
+          'background:#1c2538;margin-top:4px"><b style="color:#7fb0ff">' + esc(z.num) + '</b><span style="flex:1">' + esc(z.market || '—') +
           '</span><span style="color:#889;white-space:nowrap">' + ago(z.t) + '</span></div>';
       });
       m.innerHTML = html + '</div>';

@@ -1,0 +1,72 @@
+# Подписывает версию для Firefox у Mozilla и выкладывает её на GitHub.
+# Запускается при каждом изменении расширения. Нужны секреты AMO_JWT_ISSUER и AMO_JWT_SECRET.
+name: Firefox
+
+on:
+  push:
+    branches: [main]
+    paths: [manifest.json, content.js, background.js, tools/build-firefox.js]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: firefox
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Версия
+        id: v
+        run: |
+          VER=$(node -p "require('./manifest.json').version")
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          if gh release view "firefox-v$VER" >/dev/null 2>&1; then echo "done=1" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Сборка
+        if: steps.v.outputs.done != '1'
+        run: node tools/build-firefox.js && npx --yes web-ext@8 lint --source-dir dist/firefox --self-hosted
+
+      - name: Подпись у Mozilla
+        if: steps.v.outputs.done != '1'
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ]; then echo "::error::Добавьте секреты AMO_JWT_ISSUER и AMO_JWT_SECRET (см. README)"; exit 1; fi
+          npx --yes web-ext@8 sign --channel unlisted --source-dir dist/firefox --artifacts-dir signed --approval-timeout 900000
+          mv signed/*.xpi "zayavka-ext-${{ steps.v.outputs.ver }}.xpi"
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+
+      - name: Публикация
+        if: steps.v.outputs.done != '1'
+        run: |
+          VER=${{ steps.v.outputs.ver }}
+          F="zayavka-ext-$VER.xpi"
+          gh release create "firefox-v$VER" "$F" --title "Firefox $VER" --latest=false \
+            --notes "Версия для Firefox. Установка: откройте файл .xpi в Firefox."
+          # постоянная ссылка на последнюю версию
+          cp "$F" zayavka-ext.xpi
+          gh release view firefox >/dev/null 2>&1 || gh release create firefox --title "Firefox — последняя версия" --latest=false \
+            --notes "Всегда последняя версия для Firefox: zayavka-ext.xpi"
+          gh release upload firefox zayavka-ext.xpi --clobber
+          # сообщаем Firefox о новой версии
+          URL="https://github.com/${{ github.repository }}/releases/download/firefox-v$VER/$F"
+          node -e "
+            const fs=require('fs'),p='firefox/updates.json',j=JSON.parse(fs.readFileSync(p));
+            j.addons['zayavka-ext@lukamanstein'].updates=[{version:'$VER',update_link:'$URL'}];
+            fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add firefox/updates.json
+          git commit -m "Firefox $VER: updates.json"
+          git pull --rebase -q && git push
+        env:
+          GH_TOKEN: ${{ github.token }}

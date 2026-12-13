@@ -1,6 +1,6 @@
 # Заявка → буфер обмена
 
-Расширение для Google Chrome (и Microsoft Edge), которое убирает ручное копирование заявок.
+Расширение для Google Chrome, Microsoft Edge и Firefox, которое убирает ручное копирование заявок.
 
 ## Что умеет
 
@@ -44,6 +44,33 @@ K091 - Korzinka - Golden Life (K091)
 Расширение ставится в папку `%LOCALAPPDATA%\zayavka-ext`. Папку, куда вы распаковали архив,
 после установки можно удалить.
 
+## Установка в Firefox
+
+1. Скачайте **[install-firefox.bat](https://github.com/LukaManstein/zayavka-ext/raw/main/install-firefox.bat)** и запустите его
+   (или откройте в Firefox файл **[zayavka-ext.xpi](https://github.com/LukaManstein/zayavka-ext/releases/download/firefox/zayavka-ext.xpi)**).
+2. В Firefox нажмите **«Добавить»**, а если спросит про доступ к сайтам — разрешите.
+
+Готово. Обновления Firefox ставит сам, задача Windows не нужна.
+
+### Для владельца репозитория: подпись у Mozilla (один раз)
+
+Firefox ставит только расширения, подписанные Mozilla. Есть два способа.
+
+**Быстро, на своём компьютере:** получите ключ (шаг 1 ниже) и запустите `tools/sign-firefox.bat` —
+он подпишет расширение и откроет его в Firefox. Подписанный `zayavka-ext.xpi` появится на рабочем столе,
+его можно раздать коллегам.
+
+**Автоматически на GitHub при каждом изменении:** переместите `tools/firefox-workflow.yml`
+в `.github/workflows/firefox.yml` и добавьте ключ в секреты репозитория:
+
+1. Войдите на <https://addons.mozilla.org/developers/addon/api/key/> (аккаунт Mozilla бесплатный)
+   и нажмите «Generate new credentials».
+2. В репозитории: **Settings → Secrets and variables → Actions → New repository secret** — добавьте два секрета:
+   `AMO_JWT_ISSUER` (значение «JWT issuer») и `AMO_JWT_SECRET` (значение «JWT secret»).
+3. **Actions → Firefox → Run workflow**. Через несколько минут появится релиз с `zayavka-ext.xpi`.
+
+Расширение подписывается как «unlisted»: его нет в каталоге Mozilla, оно доступно только по ссылке.
+
 ## Обновление
 
 Ничего делать не нужно: задача Windows `ZayavkaExtUpdate` раз в час скачивает новую версию,
@@ -73,5 +100,9 @@ K091 - Korzinka - Golden Life (K091)
 | `manifest.json` | описание расширения и его версия |
 | `content.js` | копирование заявки и меню в форме заказа |
 | `background.js` | перезапуск после обновления, подключение к открытым вкладкам |
-| `install.bat` / `uninstall.bat` | установка и удаление |
+| `install.bat` / `uninstall.bat` | установка и удаление (Chrome, Edge) |
+| `install-firefox.bat` | установка в Firefox |
+| `tools/build-firefox.js`, `firefox/` | сборка для Firefox и файл обновлений |
+| `tools/sign-firefox.bat` | подпись у Mozilla и установка в Firefox |
+| `tools/firefox-workflow.yml` | автоподпись для Firefox на GitHub (шаблон) |
 | `update.ps1`, `update.vbs` | автообновление с GitHub (запускается задачей Windows) |
