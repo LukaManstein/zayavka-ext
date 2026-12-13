@@ -2,7 +2,7 @@
 param([string]$Dir = $PSScriptRoot)
 $ErrorActionPreference = 'Stop'
 $repo = 'LukaManstein/zayavka-ext'
-$files = 'content.js', 'background.js', 'update.ps1', 'update.vbs', 'install.bat', 'README.md', 'manifest.json'  # manifest последним
+$files = 'content.js', 'background.js', 'update.ps1', 'update.vbs', 'install.bat', 'uninstall.bat', 'README.md', 'manifest.json'  # manifest последним
 $log = Join-Path $Dir 'update.log'
 try {
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
