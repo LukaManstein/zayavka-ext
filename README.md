@@ -60,8 +60,8 @@ Firefox ставит только расширения, подписанные M
 он подпишет расширение и откроет его в Firefox. Подписанный `zayavka-ext.xpi` появится на рабочем столе,
 его можно раздать коллегам.
 
-**Автоматически на GitHub при каждом изменении:** переместите `tools/firefox-workflow.yml`
-в `.github/workflows/firefox.yml` и добавьте ключ в секреты репозитория:
+**Автоматически на GitHub при каждом изменении** (`.github/workflows/firefox.yml`) — добавьте ключ
+в секреты репозитория:
 
 1. Войдите на <https://addons.mozilla.org/developers/addon/api/key/> (аккаунт Mozilla бесплатный)
    и нажмите «Generate new credentials».
@@ -104,5 +104,5 @@ Firefox ставит только расширения, подписанные M
 | `install-firefox.bat` | установка в Firefox |
 | `tools/build-firefox.js`, `firefox/` | сборка для Firefox и файл обновлений |
 | `tools/sign-firefox.bat` | подпись у Mozilla и установка в Firefox |
-| `tools/firefox-workflow.yml` | автоподпись для Firefox на GitHub (шаблон) |
+| `.github/workflows/firefox.yml` | автоподпись для Firefox на GitHub |
 | `update.ps1`, `update.vbs` | автообновление с GitHub (запускается задачей Windows) |
