@@ -91,33 +91,93 @@
     var r = parse(document.body.innerText);
     if (!r.num || r.num === lastCopied || !r.desc) return;
     lastCopied = r.num;
-    // запоминаем заявку для автозаполнения формы «Новый заказ» на korzinka.leave.uz
-    try { chrome.storage.local.set({ last: { num: r.num, market: r.market, p1: r.p1, p2: r.p2, t: Date.now() } }); } catch (e) {}
+    remember(r);
     copy(r);
   }
 
-  // korzinka.leave.uz: форма «Новый заказ» — вставляем номер заявки, маркет и телефоны
-  function fillOrder() {
+  // история последних заявок (для меню на korzinka.leave.uz)
+  function remember(r) {
+    try {
+      chrome.storage.local.get('hist', function (d) {
+        var h = (d && d.hist || []).filter(function (z) { return z.num !== r.num; });
+        h.unshift({ num: r.num, market: r.market, p1: r.p1, p2: r.p2, t: Date.now() });
+        chrome.storage.local.set({ hist: h.slice(0, 15) });
+      });
+    } catch (e) {}
+  }
+
+  function ago(t) {
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'только что';
+    if (m < 60) return m + ' мин назад';
+    if (m < 1440) return Math.floor(m / 60) + ' ч назад';
+    return Math.floor(m / 1440) + ' дн назад';
+  }
+
+  // korzinka.leave.uz: в форме «Новый заказ» показываем меню выбора заявки
+  var FIELDS = ['of_req', 'of_mk', 'of_p1', 'of_p2'];
+  function orderMenu() {
     var req = document.getElementById('of_req');
     if (!req || req.dataset.ztDone) return;
     req.dataset.ztDone = '1';
-    // только новый заказ, не правка существующего
-    var box = req.closest('dialog') || req.parentElement, h2 = box && box.querySelector('h2');
-    if (h2 && h2.textContent.indexOf('Новый заказ') < 0) return;
-    chrome.storage.local.get('last', function (d) {
-      var z = d && d.last;
-      if (!z) return toast('Нет скопированной заявки — сначала откройте её в системе', '#c77a12');
-      var map = { of_req: z.num, of_mk: z.market, of_p1: z.p1, of_p2: z.p2 }, n = 0;
-      Object.keys(map).forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el && !el.value && map[id]) { el.value = map[id]; el.dispatchEvent(new Event('input', { bubbles: true })); n++; }
+    var dlg = req.closest('dialog') || req.parentElement, h2 = dlg && dlg.querySelector('h2');
+    if (h2 && h2.textContent.indexOf('Новый заказ') < 0) return;   // правку заказа не трогаем
+
+    chrome.storage.local.get('hist', function (d) {
+      var hist = (d && d.hist) || [];
+      var before = {};                       // значения полей до вставки — для «Отменить»
+      FIELDS.forEach(function (id) { var el = document.getElementById(id); before[id] = el ? el.value : ''; });
+
+      var m = document.createElement('div');
+      m.id = 'zt-menu';
+      m.style.cssText = 'margin:6px 0 12px;padding:10px;border:1px solid #3d4a63;border-radius:10px;background:#141b2a;' +
+        'font:13px Segoe UI,Arial,sans-serif;color:#dde';
+      var bs = 'border:0;border-radius:6px;padding:6px 10px;cursor:pointer;font:600 12px Segoe UI,Arial,sans-serif;';
+      var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+        '<b>Какую заявку вставить?</b><span>' +
+        '<button type="button" id="zt-undo" style="' + bs + 'background:#8a3b3b;color:#fff;display:none">Отменить вставку</button> ' +
+        '<button type="button" id="zt-hide" title="Скрыть меню" style="' + bs + 'background:#333a48;color:#ccd">✕</button></span></div>';
+      if (!hist.length) html += '<div style="color:#e9a23b">Нет сохранённых заявок — сначала откройте заявку в системе.</div>';
+      html += '<div id="zt-list" style="max-height:190px;overflow:auto">';
+      hist.forEach(function (z, i) {
+        html += '<div data-i="' + i + '" class="zt-it" style="display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;' +
+          'background:#1c2538;margin-top:4px"><b style="color:#7fb0ff">' + z.num + '</b><span style="flex:1">' + esc(z.market || '—') +
+          '</span><span style="color:#889;white-space:nowrap">' + ago(z.t) + '</span></div>';
       });
-      if (n) toast('Вставлена заявка ' + z.num + ' ✓', '#2e9d4a');
-      var d2 = document.getElementById('of_d'); if (d2) d2.focus();
+      m.innerHTML = html + '</div>';
+      (h2 ? h2.after(m) : dlg.prepend(m));
+
+      function setAll(vals) {
+        FIELDS.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) { el.value = vals[id] || ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
+        });
+      }
+      var undo = m.querySelector('#zt-undo');
+      m.querySelectorAll('.zt-it').forEach(function (row) {
+        row.onmouseenter = function () { if (!row.dataset.sel) row.style.background = '#26324b'; };
+        row.onmouseleave = function () { if (!row.dataset.sel) row.style.background = '#1c2538'; };
+        row.onclick = function () {
+          var z = hist[+row.dataset.i];
+          setAll({ of_req: z.num, of_mk: z.market, of_p1: z.p1, of_p2: z.p2 });
+          m.querySelectorAll('.zt-it').forEach(function (o) { delete o.dataset.sel; o.style.background = '#1c2538'; o.style.outline = ''; });
+          row.dataset.sel = '1'; row.style.background = '#1f3b2a'; row.style.outline = '1px solid #2e9d4a';
+          undo.style.display = '';
+          toast('Вставлена заявка ' + z.num + ' ✓', '#2e9d4a');
+          var d2 = document.getElementById('of_d'); if (d2) d2.focus();
+        };
+      });
+      undo.onclick = function () {
+        setAll(before);
+        m.querySelectorAll('.zt-it').forEach(function (o) { delete o.dataset.sel; o.style.background = '#1c2538'; o.style.outline = ''; });
+        undo.style.display = 'none';
+        toast('Вставка отменена', '#555');
+      };
+      m.querySelector('#zt-hide').onclick = function () { m.remove(); };
     });
   }
   if (/(^|\.)leave\.uz$/.test(location.hostname)) {
-    setInterval(fillOrder, 500);
+    setInterval(orderMenu, 500);
     return;
   }
 
